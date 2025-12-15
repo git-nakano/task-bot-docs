@@ -1,0 +1,65 @@
+@startuml Docker Compose構成（6サービス）
+' 元ファイル: 03-architecture.md
+' 図の種類: コンポーネント図 - Docker Compose構成（6サービス）
+
+title Docker Compose構成
+
+package "Docker Compose" {
+  component "web\n(Nginx)\n:80" as Web
+  component "app\n(PHP-FPM)\n:9000" as App
+  component "queue\n(Worker)" as Queue
+  component "scheduler\n(Cron)" as Scheduler
+  database "db\n(PostgreSQL)\n:5432" as DB
+  database "redis\n(Cache)\n:6379" as Redis
+}
+
+Web -down-> App : HTTPリクエスト転送
+App -down-> DB : データベース接続
+App -down-> Redis : キャッシュ/セッション
+Queue -up-> App : ジョブ処理
+Queue -down-> DB : データベース接続
+Queue -down-> Redis : キュー読み取り
+Scheduler -up-> App : スケジュール実行
+Scheduler -down-> DB : データベース接続
+
+note right of Web
+  - 静的ファイル配信
+  - PHPリクエスト転送
+  - SSL/TLS終端
+end note
+
+note right of App
+  - LINE Webhook受信
+  - タスクCRUD操作
+  - LLM API呼び出し
+  - イベント発火
+  - 管理画面表示
+end note
+
+note right of Queue
+  - LINEプッシュ通知送信
+  - LLM API呼び出しリトライ
+  - 埋め込みベクトル生成
+end note
+
+note right of Scheduler
+  - 期限チェック（1分ごと）
+  - リマインド通知トリガー
+  - 期限超過アラートトリガー
+end note
+
+note right of DB
+  - タスクデータ保存
+  - ユーザー情報保存
+  - 会話履歴保存
+  - ベクトル検索（pgvector）
+end note
+
+note right of Redis
+  - ジョブキュー保存
+  - セッションデータ
+  - アプリケーションキャッシュ
+  - レートリミット
+end note
+
+@enduml

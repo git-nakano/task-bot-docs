@@ -1,0 +1,87 @@
+@startmindmap ディレクトリ構成（モノレポ構成）
+' 元ファイル: 03-architecture.md
+' 図の種類: マインドマップ - ディレクトリ構成（モノレポ構成）
+
+title ディレクトリ構成（モノレポ）
+
+* task-chatbot/
+** .github/
+*** workflows/
+**** ci.yml
+**** deploy.yml
+** docker/
+*** nginx/
+**** default.conf
+*** php/
+**** Dockerfile
+**** php.ini
+** src/ (Laravelプロジェクト)
+*** app/
+**** Console/
+***** Commands/
+***** Kernel.php
+**** Events/
+***** TaskCreated.php
+***** TaskDueSoon.php
+***** TaskOverdue.php
+**** Http/
+***** Controllers/
+****** LineWebhookController.php
+****** TaskController.php
+***** Middleware/
+****** VerifyLineSignature.php
+**** Jobs/
+***** SendLinePushNotification.php
+***** GenerateEmbedding.php
+**** Listeners/
+***** SendTaskCreatedNotification.php
+***** SendReminderNotification.php
+***** SendOverdueNotification.php
+**** Models/
+***** Task.php
+***** User.php
+***** Conversation.php
+**** Services/
+***** ChatService.php
+***** TaskService.php
+***** LLMService.php
+***** LineMessagingService.php
+***** EmbeddingService.php
+*** config/
+**** line.php
+**** llm.php
+*** database/
+**** migrations/
+***** create_users_table.php
+***** create_tasks_table.php
+***** create_conversations_table.php
+***** add_vector_extension.php
+**** seeders/
+*** resources/
+**** views/
+***** layouts/
+****** app.blade.php
+***** tasks/
+****** index.blade.php
+****** show.blade.php
+***** dashboard.blade.php
+*** routes/
+**** api.php
+**** web.php
+*** tests/
+**** Feature/
+***** LineWebhookTest.php
+***** TaskTest.php
+**** Unit/
+***** ChatServiceTest.php
+***** TaskServiceTest.php
+*** .env.example
+*** composer.json
+*** phpunit.xml
+** docker-compose.yml
+** docker-compose.prod.yml
+** Makefile
+** README.md
+** render.yaml
+
+@endmindmap

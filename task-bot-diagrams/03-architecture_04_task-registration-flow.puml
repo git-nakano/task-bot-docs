@@ -1,0 +1,65 @@
+@startuml タスク登録時のデータフロー
+' 元ファイル: 03-architecture.md
+' 図の種類: アクティビティ図 - タスク登録時のデータフロー
+
+title タスク登録時のデータフロー
+
+start
+
+:ユーザー入力
+「明日の18時までに資料作成」;
+
+:LineWebhookController
+メッセージと userIdを受け取る;
+
+partition ChatService {
+  :過去の会話履歴を取得
+  （pgvector類似検索）;
+  
+  :LLMにプロンプトを送信;
+}
+
+partition LLMService {
+  :OpenAI APIを呼び出し
+  JSON形式でタスク情報を抽出;
+  
+  note right
+    {
+      "intent": "create_task",
+      "task_title": "資料作成",
+      "due_date": "2024-01-16T18:00:00",
+      "priority": "normal"
+    }
+  end note
+}
+
+partition TaskService {
+  :Task モデルを作成・保存;
+  :TaskCreated イベントを発火;
+}
+
+partition EmbeddingService {
+  :タスク内容の埋め込みベクトルを生成;
+  :pgvectorに保存;
+}
+
+partition SendTaskCreatedNotification {
+  :SendLinePushNotification
+  ジョブをキューに投入;
+}
+
+partition キューワーカー {
+  :ジョブを実行;
+}
+
+partition LineMessagingService {
+  :LINE Messaging APIを呼び出し;
+  :プッシュメッセージを送信;
+}
+
+:ユーザーのLINE
+通知が届く;
+
+stop
+
+@enduml

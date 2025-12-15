@@ -1,0 +1,25 @@
+@startuml システム全体の処理フロー
+' 元ファイル: 02-system-overview.md
+' 図の種類: シーケンス図 - システム全体の処理フロー
+
+title システムの全体像 - タスク登録フロー
+
+actor "ユーザー" as User
+participant "LINEプラットフォーム" as LINE
+participant "Laravel\nアプリケーション" as Laravel
+participant "LLM" as LLM
+database "PostgreSQL\n+ pgvector" as DB
+participant "キューワーカー" as Queue
+participant "LINE Messaging API" as LineAPI
+
+User -> LINE : (1) LINEアプリでメッセージ送信\n例:「明日の18時までに資料作成」
+LINE -> Laravel : (2) Webhook でメッセージを転送
+Laravel -> LLM : (3) LLMに問い合わせ\nタスク名・期限・優先度を抽出
+Laravel -> DB : (4) PostgreSQL + pgvectorに保存\nタスク情報とベクトル埋め込み
+Laravel -> Laravel : (5) イベント発火\nTaskCreatedイベント
+Laravel -> Queue : (6) キューにジョブを投入\nLINEプッシュ通知ジョブ
+Queue -> Queue : (7) ジョブを実行
+Queue -> LineAPI : (8) プッシュメッセージ送信
+LineAPI -> User : LINEに通知が届く\n「タスク『資料作成』を登録しました\n（期限: 明日18:00）」
+
+@enduml

@@ -1,0 +1,62 @@
+@startuml GitHub Actions CIワークフロー
+' 元ファイル: 09-testing-cicd-deploy.md
+' 図の種類: アクティビティ図 - GitHub Actions CIワークフロー
+
+title GitHub Actions CI ワークフロー
+
+start
+
+partition "トリガー" {
+  if (Push to main/develop\nまたはPull Request?) then (yes)
+    :イベント検出;
+  else (no)
+    stop
+  endif
+}
+
+fork
+  partition "Test Job" {
+    :サービス起動;
+    note right
+      - PostgreSQL (pgvector)
+      - Redis
+    end note
+    
+    :コードチェックアウト;
+    :PHP 8.2 セットアップ;
+    :Composer キャッシュ取得;
+    :依存関係インストール;
+    :.env ファイルコピー;
+    :アプリケーションキー生成;
+    :テストDBセットアップ;
+    :マイグレーション実行;
+    :テスト実行;
+    note right
+      PHPUnit + カバレッジ
+    end note
+    :カバレッジアップロード;
+  }
+fork again
+  partition "Lint Job" {
+    :コードチェックアウト;
+    :PHP 8.2 セットアップ;
+    :依存関係インストール;
+    :PHP CS Fixer 実行;
+  }
+end fork
+
+if (すべてのジョブ成功?) then (yes)
+  :CI成功;
+  note right
+    次のステップ:
+    - デプロイワークフロー
+  end note
+else (no)
+  :CI失敗;
+  :開発者に通知;
+  stop
+endif
+
+stop
+
+@enduml

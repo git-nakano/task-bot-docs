@@ -1,0 +1,65 @@
+@startuml システム全体アーキテクチャ
+' 元ファイル: 03-architecture.md
+' 図の種類: デプロイメント図 - システム全体アーキテクチャ
+
+title 全体アーキテクチャ
+
+node "ユーザー環境" {
+  [スマートフォン\n(LINEアプリ)]
+}
+
+node "LINEプラットフォーム" {
+  [Messaging API\n(Webhook送信)] as WebhookAPI
+  [Messaging API\n(Push送信)] as PushAPI
+}
+
+node "Render (本番環境)" {
+  node "Dockerコンテナ群" {
+    [web\n(Nginx)] as Web
+    [app\n(PHP-FPM)] as App
+    [queue\n(Worker)] as Queue
+    
+    package "Laravelアプリケーション" {
+      [LineWebhookController] as Controller
+      [LineMessagingService] as LineService
+      [ChatService] as ChatService
+      [TaskService] as TaskService
+      [LLMService] as LLMService
+    }
+    
+    database "PostgreSQL\n+ pgvector" as DB
+  }
+}
+
+node "外部LLMサービス" {
+  [OpenAI API\n(または互換API)] as OpenAI
+}
+
+node "開発・CI/CD環境" {
+  [GitHub\n(リポジトリ)] as GitHub
+  [GitHub Actions\n(CI/CD)] as Actions
+  [Render\n(自動デプロイ)] as RenderDeploy
+}
+
+' ユーザーフロー
+[スマートフォン\n(LINEアプリ)] -down-> WebhookAPI : (1) メッセージ送信
+WebhookAPI -down-> Web : (2) Webhook
+Web -right-> App : (3) リクエスト処理
+App -down-> Controller
+Controller -down-> ChatService : (4) メッセージ解析依頼
+ChatService -right-> TaskService
+ChatService -down-> LLMService : (5) LLM呼び出し
+TaskService -down-> DB : (6) DB操作
+LLMService -down-> OpenAI : (5') API呼び出し
+
+' イベント・キュー処理
+App -left-> Queue
+Queue -up-> LineService : (8) ジョブ実行
+LineService -up-> PushAPI : (9) Push API呼び出し
+PushAPI -up-> [スマートフォン\n(LINEアプリ)] : (10) プッシュ通知受信
+
+' CI/CD フロー
+GitHub -right-> Actions
+Actions -down-> RenderDeploy : Deploy Hook
+
+@enduml

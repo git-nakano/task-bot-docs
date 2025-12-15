@@ -1,0 +1,140 @@
+@startuml アプリケーション基本構造
+' 元ファイル: 07-application-implementation.md
+' 図の種類: クラス図 - アプリケーション基本構造
+
+title アプリケーション基本構造 - クラス図
+
+package "Models" {
+  class User {
+    +id: int
+    +name: string
+    +email: string
+    +line_user_id: string
+    +password: string
+    --
+    +tasks(): HasMany
+    +conversations(): HasMany
+    +findOrCreateByLineUserId(lineUserId): User
+  }
+  
+  class Task {
+    +id: int
+    +user_id: int
+    +title: string
+    +description: string
+    +due_date: datetime
+    +priority: string
+    +status: string
+    +reminder_sent: boolean
+    +overdue_notified: boolean
+    +embedding: vector
+    --
+    +PRIORITY_LOW: string
+    +PRIORITY_NORMAL: string
+    +PRIORITY_HIGH: string
+    +STATUS_PENDING: string
+    +STATUS_COMPLETED: string
+    +STATUS_CANCELLED: string
+    --
+    +user(): BelongsTo
+    +scopePending(query): Builder
+    +scopeDueSoon(query, minutes): Builder
+    +scopeOverdue(query): Builder
+    +isOverdue(): bool
+    +getPriorityLabelAttribute(): string
+    +getStatusLabelAttribute(): string
+  }
+  
+  class Conversation {
+    +id: int
+    +user_id: int
+    +role: string
+    +content: text
+    +embedding: vector
+    --
+    +user(): BelongsTo
+  }
+}
+
+package "Services" {
+  class LineMessagingService {
+    -channelAccessToken: string
+    -apiBaseUrl: string
+    --
+    +replyText(replyToken, text): bool
+    +pushText(userId, text): bool
+    +pushMultipleText(userId, texts): bool
+    +verifySignature(body, signature): bool
+    -sendRequest(endpoint, data): bool
+  }
+  
+  class LLMService {
+    -apiKey: string
+    -model: string
+    -baseUrl: string
+    --
+    +chat(messages, systemPrompt): ?string
+    +extractTaskInfo(message): ?array
+    +generateEmbedding(text): ?array
+  }
+  
+  class TaskService {
+    -llmService: LLMService
+    --
+    +createTask(user, data): Task
+    +completeTask(user, title): array
+    +getPendingTasks(user): Collection
+    +getOverdueTasks(user): Collection
+    +findSimilarTasks(user, query, limit): Collection
+    +getTasksDueSoon(minutes): Collection
+    +getOverdueNotNotified(): Collection
+  }
+  
+  class ChatService {
+    -llmService: LLMService
+    -taskService: TaskService
+    -lineService: LineMessagingService
+    --
+    +processMessage(user, message): string
+    -handleIntent(user, parsed): string
+    -handleCreateTask(user, data): string
+    -handleListTasks(user): string
+    -handleCompleteTask(user, data): string
+    -handleListOverdue(user): string
+    -saveConversation(user, role, content): void
+  }
+}
+
+package "Controllers" {
+  class LineWebhookController {
+    -chatService: ChatService
+    -lineService: LineMessagingService
+    --
+    +handle(request): Response
+    -processEvent(event): void
+  }
+  
+  class TaskController {
+    +index(): View
+    +show(task): View
+  }
+}
+
+' 関係性
+User "1" -- "many" Task : has >
+User "1" -- "many" Conversation : has >
+
+TaskService ..> LLMService : uses
+ChatService ..> TaskService : uses
+ChatService ..> LLMService : uses
+ChatService ..> LineMessagingService : uses
+
+LineWebhookController ..> ChatService : uses
+LineWebhookController ..> LineMessagingService : uses
+TaskController ..> Task : uses
+
+TaskService ..> Task : manages
+ChatService ..> User : manages
+ChatService ..> Conversation : manages
+
+@enduml

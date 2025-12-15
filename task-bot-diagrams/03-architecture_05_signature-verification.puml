@@ -1,0 +1,26 @@
+@startuml セキュリティ設計（署名検証）
+' 元ファイル: 03-architecture.md
+' 図の種類: アクティビティ図 - セキュリティ設計（署名検証）
+
+title セキュリティ設計 - 署名検証フロー
+
+start
+
+:リクエスト受信;
+
+:VerifyLineSignature
+ミドルウェア;
+
+if (署名が有効?) then (yes)
+  :コントローラへ;
+  :処理を続行;
+else (no)
+  :403 エラー返却;
+  stop
+endif
+
+:通常処理;
+
+stop
+
+@enduml

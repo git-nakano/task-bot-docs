@@ -1,0 +1,55 @@
+@startuml GitHub Actions デプロイワークフロー
+' 元ファイル: 09-testing-cicd-deploy.md
+' 図の種類: アクティビティ図 - GitHub Actions デプロイワークフロー
+
+title GitHub Actions デプロイワークフロー
+
+start
+
+partition "トリガー" {
+  if (Push to main?) then (yes)
+    :イベント検出;
+  else (no)
+    stop
+  endif
+}
+
+:テストジョブ完了待機;
+note right
+  needs: [test]
+  CI成功が前提
+end note
+
+partition "Deploy Job" {
+  :コードチェックアウト;
+  
+  :Render Deploy Hook呼び出し;
+  note right
+    curl -X POST
+    "$RENDER_DEPLOY_HOOK_URL"
+  end note
+  
+  :デプロイ完了待機;
+  note right
+    60秒待機
+  end note
+  
+  :ヘルスチェック;
+  note right
+    curl -f $APP_URL/up
+  end note
+}
+
+if (ヘルスチェック成功?) then (yes)
+  :デプロイ成功;
+  :本番環境更新完了;
+else (no)
+  :デプロイ失敗;
+  :ロールバック検討;
+  :開発者に通知;
+  stop
+endif
+
+stop
+
+@enduml

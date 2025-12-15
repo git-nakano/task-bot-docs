@@ -1,0 +1,33 @@
+@startuml 期限超過アラートフロー（イベント駆動）
+' 元ファイル: 08-event-driven-notification.md
+' 図の種類: シーケンス図 - 期限超過アラートフロー（イベント駆動）
+
+title イベント駆動型通知 - 期限超過アラートフロー
+
+participant "スケジューラ" as Scheduler
+participant "CheckTaskDeadlines\nコマンド" as Command
+database "DB" as DB
+participant "TaskOverdue\nイベント" as Event
+participant "SendOverdue\nNotification\nリスナー" as Listener
+queue "キュー" as Queue
+participant "キュー\nワーカー" as Worker
+participant "LineMessaging\nService" as LineService
+participant "LINE" as LINE
+actor "ユーザー" as User
+
+Scheduler -> Command : 1. 毎分実行
+Command -> DB : 2. 期限超過かつ未通知の\nタスクを検索
+DB --> Command : 該当タスク返却
+
+alt 該当タスクが見つかった場合
+  Command -> Event : 4. TaskOverdueイベント発火
+  Event -> Listener : 5. リスナーが起動
+  Listener -> Queue : 6. SendLinePushNotification\nジョブをキューに投入
+  Queue -> Worker : 7. ジョブを実行
+  Worker -> LineService : 8. Pushメッセージを送信
+  LineService -> LINE : LINEプッシュAPI呼び出し
+  LINE -> User : 9. アラートが届く\n「タスク『xxx』が期限を過ぎています」
+  Worker -> DB : 10. overdue_notifiedをtrueに更新
+end
+
+@enduml

@@ -1,0 +1,35 @@
+@startuml タスク登録フロー（イベント駆動）
+' 元ファイル: 08-event-driven-notification.md
+' 図の種類: シーケンス図 - タスク登録フロー（イベント駆動）
+
+title イベント駆動型通知 - タスク登録フロー
+
+actor "ユーザー" as User
+participant "LINE" as LINE
+participant "LineWebhook\nController" as Controller
+participant "ChatService" as ChatService
+participant "LLMService" as LLMService
+participant "TaskService" as TaskService
+database "DB" as DB
+participant "TaskCreated\nイベント" as Event
+participant "SendTaskCreated\nNotification\nリスナー" as Listener
+queue "キュー" as Queue
+participant "キュー\nワーカー" as Worker
+participant "LineMessaging\nService" as LineService
+
+User -> LINE : 1. LINEでタスクを登録\n「明日の18時までに資料作成」
+LINE -> Controller : 2. メッセージを受信
+Controller -> ChatService : 3. LLMServiceを呼び出し\nタスク情報を抽出
+ChatService -> LLMService : タスク情報抽出依頼
+LLMService --> ChatService : 抽出結果
+ChatService -> TaskService : 4. タスクをDBに保存
+TaskService -> DB : タスク保存
+TaskService -> Event : 5. TaskCreatedイベント発火
+Event -> Listener : 6. リスナーが起動
+Listener -> Queue : 7. SendLinePushNotification\nジョブをキューに投入
+Queue -> Worker : 8. ジョブを実行
+Worker -> LineService : 9. Pushメッセージを送信
+LineService -> LINE : LINEプッシュAPI呼び出し
+LINE -> User : 10. 通知が届く\n「タスクを登録しました...」
+
+@enduml
